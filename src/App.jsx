@@ -6,6 +6,7 @@ import RealMapView from './components/RealMapView.jsx';
 import AnswerPanel from './components/AnswerPanel.jsx';
 import KpiBar from './components/KpiBar.jsx';
 import AiPanel from './components/AiPanel.jsx';
+import WelcomeModal from './components/WelcomeModal.jsx';
 
 const TYPE_LABEL = { ambulance: 'אמבולנס', motorcycle: 'אופנוע', bicycle: 'אופניים' };
 const POLL_MS = 4000;
@@ -27,6 +28,8 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [selectedUnitId, setSelectedUnitId] = useState(null);
   const [toasts, setToasts] = useState([]);
+  const [showWelcome, setShowWelcome] = useState(true); // חלון הסבר בכל כניסה לאתר
+  const closeWelcome = useCallback(() => setShowWelcome(false), []);
   const [mapMode, setMapMode] = useState(() => { try { return localStorage.getItem('mapMode') || 'schematic'; } catch { return 'schematic'; } });
   const toggleMap = () => setMapMode(m => { const n = m === 'real' ? 'schematic' : 'real'; try { localStorage.setItem('mapMode', n); } catch {} return n; });
   const lastEventId = useRef(null);
@@ -98,7 +101,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <TopBar region={region} stats={stats} lastUpdate={lastUpdate} serverDown={serverDown} />
+      <TopBar region={region} stats={stats} lastUpdate={lastUpdate} serverDown={serverDown} onAbout={() => setShowWelcome(true)} />
       <main className="workspace">
         <AnswerPanel current={current} loading={loading} historical={historical} onAsk={ask} onRowClick={onRowClick} selectedUnitId={selectedUnitId} />
         <div className="map-area">
@@ -112,6 +115,7 @@ export default function App() {
         </div>
       </main>
       <KpiBar stats={stats} />
+      {showWelcome && <WelcomeModal onClose={closeWelcome} />}
       <div className="toasts" aria-live="polite">
         {toasts.map(t => (
           <div key={t.key} className={`toast toast--${t.status}`}>
