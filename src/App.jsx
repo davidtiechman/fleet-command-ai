@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 import TopBar from './components/TopBar.jsx';
 import MapView from './components/MapView.jsx';
@@ -8,6 +8,7 @@ import AiPanel from './components/AiPanel.jsx';
 
 const TYPE_LABEL = { ambulance: 'אמבולנס', motorcycle: 'אופנוע', bicycle: 'אופניים' };
 const POLL_MS = 4000;
+const STEPS = ['מנתח את השאלה…', 'שולח לשרת…', 'שולף מיקומים וסטטוסים…', 'מחשב זמני הגעה…', 'מנסח תשובה…'];
 
 export default function App() {
   const [region, setRegion] = useState('');
@@ -24,12 +25,23 @@ export default function App() {
   const [historical, setHistorical] = useState(false); // תשובה משיחה ישנה
   const [loading, setLoading] = useState(false);
   const [selectedUnitId, setSelectedUnitId] = useState(null);
+  const [toasts, setToasts] = useState([]);
+  const lastEventId = useRef(null);
 
   // נתונים חיים: מיקומים ומדדים (בשרת האמיתי מומלץ WebSocket)
   useEffect(() => {
     api.sectors().then(d => { setRegion(d.region); setSectors(d.sectors); }).catch(() => setServerDown(true));
-    const load = () => Promise.all([api.units(), api.stats()])
-      .then(([u, s]) => { setUnits(u.units); setStats(s); setLastUpdate(new Date(u.updatedAt)); setServerDown(false); })
+    const load = () => Promise.all([api.units(), api.stats(), api.events(lastEventId.current ?? 0)])
+      .then(([u, s, ev]) => {
+        setUnits(u.units); setStats(s); setLastUpdate(new Date(u.updatedAt)); setServerDown(false);
+        // בטעינה הראשונה לא מציגים אירועים ישנים, רק מכאן והלאה
+        if (lastEventId.current !== null && ev.events.length) {
+          const fresh = ev.events.slice(-3).map(e => ({ ...e, key: `${e.id}-${Date.now()}` }));
+          setToasts(t => [...t, ...fresh].slice(-4));
+          fresh.forEach(f => setTimeout(() => setToasts(t => t.filter(x => x.key !== f.key)), 7000));
+        }
+        lastEventId.current = ev.lastId;
+      })
       .catch(() => setServerDown(true));
     load();
     const t = setInterval(load, POLL_MS);
@@ -42,17 +54,22 @@ export default function App() {
   const ask = useCallback(async (text) => {
     const q = text.trim();
     if (!q || loading) return;
-    setMessages(m => [...m, { id: `u${Date.now()}`, role: 'user', text: q }, { id: 'pending', role: 'assistant', pending: true, text: 'שולח לשרת ומחפש נתונים…' }]);
+    setMessages(m => [...m, { id: `u${Date.now()}`, role: 'user', text: q }, { id: 'pending', role: 'assistant', pending: true, text: STEPS[0] }]);
     setLoading(true); setHistorical(false); setSelectedUnitId(null);
+    let step = 0;
+    const stepTimer = setInterval(() => {
+      step = Math.min(step + 1, STEPS.length - 1);
+      setMessages(m => m.map(x => x.id === 'pending' ? { ...x, text: STEPS[step] } : x));
+    }, 420);
     try {
       const res = await api.chat(q, conversationId);
       setConversationId(res.conversationId);
-      setCurrent({ ...res, question: q });
-      setMessages(m => m.map(x => x.id === 'pending' ? { id: res.messageId, role: 'assistant', text: res.shortText } : x));
+      setCurrent({ ...res, question: q, animate: true });
+      setMessages(m => m.map(x => x.id === 'pending' ? { id: res.messageId, role: 'assistant', text: res.shortText, animate: true } : x));
       refreshConversations();
     } catch (e) {
       setMessages(m => m.map(x => x.id === 'pending' ? { id: `e${Date.now()}`, role: 'assistant', error: true, text: 'לא הצלחתי להתחבר לשרת. ודאו ששרת הדמה רץ (npm run dev).' } : x));
-    } finally { setLoading(false); }
+    } finally { clearInterval(stepTimer); setLoading(false); }
   }, [conversationId, loading, refreshConversations]);
 
   const newChat = () => { setMessages([]); setConversationId(null); setCurrent(null); setHistorical(false); setSelectedUnitId(null); };
@@ -84,6 +101,14 @@ export default function App() {
         <MapView sectors={sectors} units={units} current={current} selectedUnitId={selectedUnitId} onUnitClick={onUnitClick} />
       </main>
       <KpiBar stats={stats} />
+      <div className="toasts" aria-live="polite">
+        {toasts.map(t => (
+          <div key={t.key} className={`toast toast--${t.status}`}>
+            <span className="toast__dot" /> {t.text}
+            <small>{new Date(t.at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</small>
+          </div>
+        ))}
+      </div>
       <AiPanel
         messages={messages} loading={loading} onAsk={ask} onNewChat={newChat}
         conversations={conversations} conversationId={conversationId}

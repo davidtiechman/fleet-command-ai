@@ -159,6 +159,19 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .composer { display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border); }
 .composer input { flex: 1; min-width: 0; height: 44px; border: 1px solid #d1d5db; border-radius: 22px; padding: 0 16px; font-family: inherit; font-size: 14px; background: #f9fafb; }
 
+/* ---------- "live" feel ---------- */
+.caret { display: inline-block; width: 2px; height: 1em; background: currentColor; margin-inline-start: 2px; vertical-align: -2px; animation: blink 0.8s infinite; }
+.answer--enter > * { animation: rise .45s ease both; }
+.answer--enter > :nth-child(3) { animation-delay: .05s; } .answer--enter > :nth-child(4) { animation-delay: .35s; }
+.answer--enter > :nth-child(5) { animation-delay: .55s; } .answer--enter > :nth-child(6) { animation-delay: .75s; }
+.answer--enter > :nth-child(7) { animation-delay: .9s; }
+@keyframes rise { from { opacity: 0; transform: translateY(-8px); } }
+.toasts { position: fixed; left: 16px; top: 68px; display: flex; flex-direction: column; gap: 8px; z-index: 20; max-width: 340px; }
+.toast { background: #0f172a; color: #fff; border-radius: 10px; padding: 10px 14px; font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.2); display: flex; align-items: center; gap: 8px; animation: rise .3s ease both; }
+.toast small { margin-inline-start: auto; color: #94a3b8; font-variant-numeric: tabular-nums; }
+.toast__dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.toast--busy .toast__dot { background: var(--warn); } .toast--available .toast__dot { background: var(--ok); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

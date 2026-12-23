@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Typewriter from './Typewriter.jsx';
 
 const QUICK = ['איפה נמצא אמבולנס 2417?', 'כמה דפיברילטורים יש במגזר מרכז העיר?', 'האם המרחב מכוסה כרגע?'];
 
@@ -28,7 +29,7 @@ export default function AiPanel({ messages, loading, onAsk, onNewChat, conversat
           {messages.map(m => (
             <div key={m.id} className={`bubble bubble--${m.role} ${m.pending ? 'bubble--pending' : ''} ${m.error ? 'bubble--error' : ''}`}>
               {m.pending && <span className="typing" aria-hidden="true"><i /><i /><i /></span>}
-              {m.text}
+              {m.role === 'assistant' && !m.pending ? <Typewriter text={m.text} animate={!!m.animate} /> : m.text}
             </div>
           ))}
         </div>

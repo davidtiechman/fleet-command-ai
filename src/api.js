@@ -11,6 +11,7 @@ export const api = {
   sectors: () => request('/sectors'),
   units: () => request('/units'),
   stats: () => request('/stats'),
+  events: since => request(`/events?since=${since}`),
   chat: (text, conversationId) => request('/chat', { method: 'POST', body: JSON.stringify({ text, conversationId }) }),
   conversations: () => request('/conversations'),
   conversation: id => request(`/conversations/${id}`),

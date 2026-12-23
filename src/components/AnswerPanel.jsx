@@ -1,5 +1,6 @@
 import React from 'react';
 import ResultsTable from './ResultsTable.jsx';
+import Typewriter from './Typewriter.jsx';
 
 const EXAMPLES = [
   'איפה נמצא אמבולנס 2417?',
@@ -36,7 +37,7 @@ export default function AnswerPanel({ current, loading, historical, onAsk, onRow
   }
 
   return (
-    <section className="answer" aria-live="polite">
+    <section className={`answer ${current.animate ? 'answer--enter' : ''}`} key={current.messageId} aria-live="polite">
       <div className="answer__head">
         <h1>{current.title}</h1>
         {historical
@@ -46,7 +47,7 @@ export default function AnswerPanel({ current, loading, historical, onAsk, onRow
           : <span className="badge badge--ok"><span className="dot" /> נכון לשעה {current.dataTime}</span>}
       </div>
       {current.question && <p className="question">שאלה: {current.question}</p>}
-      <p className="answer__text">{current.answerText}</p>
+      <p className="answer__text"><Typewriter text={current.answerText} animate={!!current.animate} speed={30} /></p>
 
       {current.kpis?.length > 0 && (
         <div className="kpis">

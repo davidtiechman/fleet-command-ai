@@ -56,9 +56,32 @@ export function nearestPlace(x, y) {
   return best.name;
 }
 
+// יומן אירועים חי (כלי יצא לקריאה / חזר לזמינות) – מוצג בממשק כהתראות
+export const events = [];
+let eventSeq = 1;
+// כלים שלא משנים סטטוס, כדי שתרחישי ההדגמה יישארו יציבים
+const STABLE = new Set(['2417', '718', '2460', '766', '2470', '2474', '2446']);
+const NAMES = { ambulance: 'אמבולנס', motorcycle: 'אופנוע', bicycle: 'אופניים' };
+
 // סימולציה של תזוזה: כלים בקריאה זזים מעט בכל כמה שניות, בתוך המגזר שלהם
 export function tick() {
   const now = new Date().toISOString();
+  // מדי פעם כלי משנה סטטוס
+  if (Math.random() < 0.45) {
+    const pool = units.filter(u => u.status !== 'offline' && !STABLE.has(u.id));
+    const u = pool[Math.floor(Math.random() * pool.length)];
+    if (u) {
+      u.status = u.status === 'busy' ? 'available' : 'busy';
+      const s = sectorOf(u.x, u.y);
+      events.push({
+        id: eventSeq++, at: now, unitId: u.id, status: u.status,
+        text: u.status === 'busy'
+          ? `${NAMES[u.type]} ${u.id} יצא לקריאה – ${nearestPlace(u.x, u.y)}`
+          : `${NAMES[u.type]} ${u.id} סיים קריאה וזמין${s ? ` (${s.name})` : ''}`
+      });
+      if (events.length > 30) events.shift();
+    }
+  }
   for (const u of units) {
     if (u.status === 'offline') continue;
     const s = sectorOf(u.x, u.y);

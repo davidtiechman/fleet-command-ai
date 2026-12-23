@@ -4,13 +4,13 @@ import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { units, SECTORS, REGION_NAME, TYPE_LABEL, tick, sectorOf } from './data.js';
+import { units, SECTORS, REGION_NAME, TYPE_LABEL, tick, sectorOf, events } from './data.js';
 import { answer, coveragePercent } from './answers.js';
 
 const app = express();
 app.use(express.json());
 const PORT = process.env.PORT || 3001;
-const RESPONSE_DELAY_MS = 900; // מדמה זמן תגובה של שרת + מודל
+const responseDelay = () => 900 + Math.round(Math.random() * 1300); // מדמה זמן תגובה משתנה של שרת + מודל
 
 // היסטוריית שיחות בזיכרון (מתאפסת בהפעלה מחדש של השרת)
 const conversations = new Map();
@@ -24,6 +24,11 @@ app.get('/api/sectors', (req, res) => res.json({ region: REGION_NAME, sectors: S
 
 app.get('/api/units', (req, res) => {
   res.json({ updatedAt: new Date().toISOString(), units: units.map(({ trail, ...u }) => ({ ...u, sectorId: sectorOf(u.x, u.y)?.id || null, trail })) });
+});
+
+app.get('/api/events', (req, res) => {
+  const since = Number(req.query.since || 0);
+  res.json({ lastId: events.length ? events[events.length - 1].id : since, events: events.filter(e => e.id > since) });
 });
 
 app.get('/api/stats', (req, res) => {
@@ -49,7 +54,7 @@ app.post('/api/chat', (req, res) => {
   const aiMsg = { id: `m${seq++}`, role: 'assistant', text: payload.shortText, payload, createdAt: new Date().toISOString() };
   conv.messages.push(userMsg, aiMsg);
   conv.updatedAt = aiMsg.createdAt;
-  setTimeout(() => res.json({ conversationId: conv.id, messageId: aiMsg.id, ...payload }), RESPONSE_DELAY_MS);
+  setTimeout(() => res.json({ conversationId: conv.id, messageId: aiMsg.id, ...payload }), responseDelay());
 });
 
 app.get('/api/conversations', (req, res) => {
