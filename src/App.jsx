@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 import TopBar from './components/TopBar.jsx';
 import MapView from './components/MapView.jsx';
+import RealMapView from './components/RealMapView.jsx';
 import AnswerPanel from './components/AnswerPanel.jsx';
 import KpiBar from './components/KpiBar.jsx';
 import AiPanel from './components/AiPanel.jsx';
@@ -26,6 +27,8 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [selectedUnitId, setSelectedUnitId] = useState(null);
   const [toasts, setToasts] = useState([]);
+  const [mapMode, setMapMode] = useState(() => { try { return localStorage.getItem('mapMode') || 'schematic'; } catch { return 'schematic'; } });
+  const toggleMap = () => setMapMode(m => { const n = m === 'real' ? 'schematic' : 'real'; try { localStorage.setItem('mapMode', n); } catch {} return n; });
   const lastEventId = useRef(null);
 
   // נתונים חיים: מיקומים ומדדים (בשרת האמיתי מומלץ WebSocket)
@@ -98,7 +101,15 @@ export default function App() {
       <TopBar region={region} stats={stats} lastUpdate={lastUpdate} serverDown={serverDown} />
       <main className="workspace">
         <AnswerPanel current={current} loading={loading} historical={historical} onAsk={ask} onRowClick={onRowClick} selectedUnitId={selectedUnitId} />
-        <MapView sectors={sectors} units={units} current={current} selectedUnitId={selectedUnitId} onUnitClick={onUnitClick} />
+        <div className="map-area">
+          {mapMode === 'real'
+            ? <RealMapView sectors={sectors} units={units} current={current} selectedUnitId={selectedUnitId} onUnitClick={onUnitClick} />
+            : <MapView sectors={sectors} units={units} current={current} selectedUnitId={selectedUnitId} onUnitClick={onUnitClick} />}
+          <button type="button" className="map-toggle" onClick={toggleMap} aria-pressed={mapMode === 'real'}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z" /><path d="M9 4v14M15 6v14" /></svg>
+            {mapMode === 'real' ? 'מפה סכמטית' : 'מפה אמיתית'}
+          </button>
+        </div>
       </main>
       <KpiBar stats={stats} />
       <div className="toasts" aria-live="polite">
